@@ -74,9 +74,16 @@ Credentials: {
   username: 'postgres'
 }
 tscsdemoresources-auroracluster23d869c0-zewf9iy1p127.cluster-cfrzvxfd157v.us-east-2.rds.amazonaws.com: 172.24.5.16
+Connection timed out; retrying once for Aurora Serverless v2 resume
 timeout expired
 
 AWS S3 [Gateway Endpoint]
 s3.us-east-2.amazonaws.com: 52.219.229.137
 Role: arn:aws:iam::684209394034:role/developer is not authorized to perform: s3:PutObject on resource: "arn:aws:s3:::tscs-demo-bucket-684209394034-us-east-2/26289a63-da13-48e5-ae30-1ecc318162ea" with an explicit deny in a resource-based policy
 ```
+
+### Aurora Serverless v2 auto-pause
+
+The RDS check still uses a 5 second connection timeout, so a database that is already running connects immediately. If that attempt fails with `timeout expired`, the client retries once and waits up to 45 seconds. Aurora Serverless v2 resumes from 0 ACU on the failed attempt (about 15 seconds, or 30 seconds or more after a pause longer than 24 hours), and the second attempt is what connects.
+
+Tailscale disconnected and auto-pause produce the same `timeout expired` error, so the disconnected demo also waits for that single retry. The sample above still ends with `timeout expired`, after the 5 second attempt plus the 45 second retry. Only `timeout expired` is retried.
